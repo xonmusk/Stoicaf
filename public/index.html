@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indian Market - Intraday Technical Analysis</title>
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0f1117;
+      --bg-secondary: #1a1d29;
+      --bg-card: #1e2235;
+      --border: #2a2e3f;
+      --text-primary: #e1e4ed;
+      --text-secondary: #8b8fa3;
+      --accent: #5b6cf7;
+      --green: #26a69a;
+      --red: #ef5350;
+      --yellow: #ffb74d;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .header .market-status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .market-open { background: rgba(38,166,154,0.15); color: var(--green); }
+    .market-closed { background: rgba(239,83,80,0.15); color: var(--red); }
+
+    .indices-bar {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 24px;
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+    }
+
+    .index-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .index-item .name { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .index-item .price { font-size: 14px; font-weight: 600; }
+    .index-item .change { font-size: 12px; font-weight: 500; }
+
+    .main-container {
+      display: grid;
+      grid-template-columns: 220px 1fr 280px;
+      height: calc(100vh - 90px);
+    }
+
+    /* Watchlist */
+    .watchlist {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+
+    .watchlist-header {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stock-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    .stock-item:hover { background: var(--bg-card); }
+    .stock-item.active { background: var(--bg-card); border-left: 3px solid var(--accent); }
+
+    .stock-item .symbol { font-size: 13px; font-weight: 600; }
+    .stock-item .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .stock-item .stock-price { font-size: 12px; color: var(--text-secondary); }
+    .stock-item .stock-change { font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 3px; }
+
+    /* Chart Area */
+    .chart-area {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chart-toolbar {
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+
+    .chart-toolbar .stock-title { font-size: 16px; font-weight: 700; }
+    .chart-toolbar .stock-ltp { font-size: 15px; font-weight: 600; margin-left: 8px; }
+
+    .interval-btns {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    .interval-btns button {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .interval-btns button:hover { border-color: var(--accent); color: var(--text-primary); }
+    .interval-btns button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .charts-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #main-chart { flex: 3; min-height: 0; }
+    #volume-chart { flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+    #rsi-chart { flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+
+    /* Indicators Panel */
+    .indicators-panel {
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    .panel-section {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .panel-section h3 {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .indicator-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+
+    .indicator-row .label { color: var(--text-secondary); }
+    .indicator-row .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .signal-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .signal-buy { background: rgba(38,166,154,0.15); color: var(--green); }
+    .signal-sell { background: rgba(239,83,80,0.15); color: var(--red); }
+    .signal-neutral { background: rgba(139,143,163,0.15); color: var(--text-secondary); }
+
+    .overall-signal {
+      text-align: center;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .pivot-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .pivot-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pivot-table td:first-child { color: var(--text-secondary); }
+    .pivot-table td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Indian Market Terminal</h1>
+  <span class="market-status" id="marketStatus">--</span>
+</div>
+
+<div class="indices-bar" id="indicesBar">
+  <div class="index-item"><span class="name">Loading indices...</span></div>
+</div>
+
+<div class="main-container">
+  <!-- Watchlist -->
+  <div class="watchlist">
+    <div class="watchlist-header">NSE Watchlist</div>
+    <div id="watchlist"></div>
+  </div>
+
+  <!-- Chart Area -->
+  <div class="chart-area">
+    <div class="chart-toolbar">
+      <span class="stock-title" id="chartTitle">RELIANCE</span>
+      <span class="stock-ltp" id="chartLTP">--</span>
+      <span class="stock-change" id="chartChange" style="font-size:13px;margin-left:4px">--</span>
+      <div class="interval-btns">
+        <button data-interval="1m">1m</button>
+        <button data-interval="5m" class="active">5m</button>
+        <button data-interval="15m">15m</button>
+        <button data-interval="1h">1h</button>
+        <button data-range="5d" data-interval="15m">5D</button>
+      </div>
+    </div>
+    <div class="charts-container">
+      <div id="main-chart"></div>
+      <div id="volume-chart"></div>
+      <div id="rsi-chart"></div>
+    </div>
+  </div>
+
+  <!-- Indicators Panel -->
+  <div class="indicators-panel">
+    <div class="panel-section">
+      <h3>Price Info</h3>
+      <div id="priceInfo">
+        <div class="indicator-row"><span class="label">Open</span><span class="value" id="valOpen">--</span></div>
+        <div class="indicator-row"><span class="label">High</span><span class="value" id="valHigh">--</span></div>
+        <div class="indicator-row"><span class="label">Low</span><span class="value" id="valLow">--</span></div>
+        <div class="indicator-row"><span class="label">Close</span><span class="value" id="valClose">--</span></div>
+        <div class="indicator-row"><span class="label">Volume</span><span class="value" id="valVolume">--</span></div>
+        <div class="indicator-row"><span class="label">VWAP</span><span class="value" id="valVWAP">--</span></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Moving Averages</h3>
+      <div id="maInfo">
+        <div class="indicator-row"><span class="label">EMA 9</span><span class="value" id="valEMA9">--</span></div>
+        <div class="indicator-row"><span class="label">EMA 21</span><span class="value" id="valEMA21">--</span></div>
+        <div class="indicator-row"><span class="label">SMA 20</span><span class="value" id="valSMA20">--</span></div>
+        <div class="indicator-row"><span class="label">Signal</span><span class="value" id="maSignal">--</span></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3>RSI (14)</h3>
+      <div class="indicator-row"><span class="label">Value</span><span class="value" id="valRSI">--</span></div>
+      <div class="indicator-row"><span class="label">Signal</span><span class="value" id="rsiSignal">--</span></div>
+    </div>
+
+    <div class="panel-section">
+      <h3>MACD (12,26,9)</h3>
+      <div class="indicator-row"><span class="label">MACD</span><span class="value" id="valMACD">--</span></div>
+      <div class="indicator-row"><span class="label">Signal</span><span class="value" id="valMACDSignal">--</span></div>
+      <div class="indicator-row"><span class="label">Histogram</span><span class="value" id="valMACDHist">--</span></div>
+      <div class="indicator-row"><span class="label">Signal</span><span class="value" id="macdSignalBadge">--</span></div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Bollinger Bands (20,2)</h3>
+      <div class="indicator-row"><span class="label">Upper</span><span class="value" id="valBBUpper">--</span></div>
+      <div class="indicator-row"><span class="label">Middle</span><span class="value" id="valBBMiddle">--</span></div>
+      <div class="indicator-row"><span class="label">Lower</span><span class="value" id="valBBLower">--</span></div>
+      <div class="indicator-row"><span class="label">Width</span><span class="value" id="valBBWidth">--</span></div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Pivot Points</h3>
+      <table class="pivot-table" id="pivotTable">
+        <tr><td>R3</td><td id="pivR3">--</td></tr>
+        <tr><td>R2</td><td id="pivR2">--</td></tr>
+        <tr><td>R1</td><td id="pivR1">--</td></tr>
+        <tr><td>Pivot</td><td id="pivPP">--</td></tr>
+        <tr><td>S1</td><td id="pivS1">--</td></tr>
+        <tr><td>S2</td><td id="pivS2">--</td></tr>
+        <tr><td>S3</td><td id="pivS3">--</td></tr>
+      </table>
+    </div>
+
+    <div class="panel-section">
+      <h3>Overall Signal</h3>
+      <div class="overall-signal" id="overallSignal">--</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
