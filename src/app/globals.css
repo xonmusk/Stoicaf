@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --grid-padding: 48px;
+  --label-width: 28px;
+  --grid-gap: 1.5px;
+  --square-size: min(
+    7px,
+    calc(
+      (100vw - var(--grid-padding) - var(--label-width) - 51 * var(--grid-gap)) /
+        52
+    )
+  );
+}
+
+@media (max-width: 768px) {
+  :root {
+    --grid-padding: 24px;
+    --grid-gap: 1px;
+  }
+}
+
+@theme inline {
+  --color-background: #ffffff;
+  --color-foreground: #000000;
+}
+
+body {
+  background: #ffffff;
+  color: #000000;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes fillIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(0.85);
+  }
+}
+
+.cell-animate {
+  will-change: transform, opacity;
+  animation: fillIn 80ms ease-out forwards;
+  opacity: 0;
+}
+
+.cell-animate-done {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cell-pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+*:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* Range slider styling */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: #000;
+  border-radius: 0;
+  outline: none;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #000;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #000;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+}
+
+/* Select styling */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
